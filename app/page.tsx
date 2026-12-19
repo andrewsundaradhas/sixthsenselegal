@@ -1,12 +1,14 @@
 "use client"
 
-import { useEffect, useRef, useState, type CSSProperties } from "react"
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from "react"
 import "./ssl-redesign.css"
 
 /* ============================================================
-   Sixth Sense Legal — v2 cinematic single page
-   Faithful port of "Sixth Sense Legal v2.dc.html" (Claude Design handoff).
-   Same content, same black / white / red (#e50914) palette.
+   Sixth Sense Legal — v3 "Impeccable" cinematic single page
+   Same palette (black / white / #e50914), premium overdrive:
+   ambient grid+aurora · scroll progress · custom cursor ·
+   magnetic buttons · split-char hero reveal · credential
+   marquee · pointer-tracked card glows · testimonials.
    ============================================================ */
 
 const LOGO = "/images/logo-knockout.png"
@@ -64,6 +66,19 @@ const SECTIONS = [
   { id: "contact", label: "Contact" },
 ]
 
+const CREDENTIALS = [
+  "Supreme Court of India",
+  "Madras High Court",
+  "NCLT · NCLAT",
+  "Debts Recovery Tribunal",
+  "Enforcement Directorate",
+  "CBI Special Courts",
+  "ITAT · GSTAT",
+  "Competition Commission of India",
+  "CBIC · Customs Tribunal",
+  "Economic Offences Wing",
+]
+
 const mono = "'JetBrains Mono', monospace"
 const display = "'Barlow Condensed', sans-serif"
 
@@ -78,6 +93,9 @@ export default function Home() {
 
   const acceptingRef = useRef(false)
   const heroWordsRef = useRef<HTMLDivElement>(null)
+  const cursorRef = useRef<HTMLDivElement>(null)
+  const cursorDotRef = useRef<HTMLDivElement>(null)
+  const progressRef = useRef<HTMLDivElement>(null)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
 
   const closeNav = () => setNavOpen(false)
@@ -129,7 +147,7 @@ export default function Home() {
     )
   }
 
-  // ---- reveals, scroll-spy, scroll lock, hero parallax ----
+  // ---- reveals, scroll-spy, scroll lock, cursor, progress, parallax ----
   useEffect(() => {
     const reveal = (el: HTMLElement) => {
       el.style.opacity = "1"
@@ -159,9 +177,9 @@ export default function Home() {
         const d = parseInt(el.getAttribute("data-d") || "0", 10)
         const dl = d / 1000 + "s"
         el.style.transition =
-          "opacity .9s cubic-bezier(.16,1,.3,1) " + dl +
-          ", transform 1s cubic-bezier(.16,1,.3,1) " + dl +
-          ", clip-path 1s cubic-bezier(.16,1,.3,1) " + dl
+          "opacity 1s cubic-bezier(.16,1,.3,1) " + dl +
+          ", transform 1.1s cubic-bezier(.16,1,.3,1) " + dl +
+          ", clip-path 1.1s cubic-bezier(.16,1,.3,1) " + dl
         el.style.opacity = "0"
         if (type === "mask") {
           el.style.clipPath = "inset(0 0 110% 0)"
@@ -203,14 +221,40 @@ export default function Home() {
       document.body.style.overflow = "hidden"
     } catch {}
 
+    // ---- hero parallax ----
     const words = heroWordsRef.current
     const onMove = (ev: PointerEvent) => {
-      if (!words) return
-      const w = window.innerWidth, h = window.innerHeight
-      const dx = (ev.clientX - w / 2) / w, dy = (ev.clientY - h / 2) / h
-      words.style.transform = "translate(" + dx * -18 + "px, " + dy * -12 + "px)"
+      if (words) {
+        const w = window.innerWidth, h = window.innerHeight
+        const dx = (ev.clientX - w / 2) / w, dy = (ev.clientY - h / 2) / h
+        words.style.transform = "translate(" + dx * -22 + "px, " + dy * -14 + "px)"
+      }
+      // ---- custom cursor ----
+      const c = cursorRef.current, d = cursorDotRef.current
+      if (c) c.style.transform = `translate(${ev.clientX}px, ${ev.clientY}px) translate(-50%, -50%)`
+      if (d) d.style.transform = `translate(${ev.clientX}px, ${ev.clientY}px) translate(-50%, -50%)`
     }
     window.addEventListener("pointermove", onMove)
+
+    // ---- cursor hover ----
+    const hoverables = document.querySelectorAll<HTMLElement>("a, button, [data-cursor='hover']")
+    const onEnter = () => cursorRef.current?.classList.add("is-hover")
+    const onLeave = () => cursorRef.current?.classList.remove("is-hover")
+    hoverables.forEach((el) => {
+      el.addEventListener("mouseenter", onEnter)
+      el.addEventListener("mouseleave", onLeave)
+    })
+
+    // ---- scroll progress ----
+    const onScroll = () => {
+      const h = document.documentElement
+      const scrolled = h.scrollTop
+      const height = h.scrollHeight - h.clientHeight
+      const pct = height > 0 ? (scrolled / height) * 100 : 0
+      if (progressRef.current) progressRef.current.style.width = pct + "%"
+    }
+    window.addEventListener("scroll", onScroll, { passive: true })
+    onScroll()
 
     return () => {
       rio?.disconnect()
@@ -220,9 +264,34 @@ export default function Home() {
       document.documentElement.style.overflow = ""
       document.body.style.overflow = ""
       window.removeEventListener("pointermove", onMove)
+      window.removeEventListener("scroll", onScroll)
+      hoverables.forEach((el) => {
+        el.removeEventListener("mouseenter", onEnter)
+        el.removeEventListener("mouseleave", onLeave)
+      })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // ---- magnetic hover helpers ----
+  const magnetMove = (e: RPointerEvent<HTMLElement>) => {
+    const el = e.currentTarget
+    const r = el.getBoundingClientRect()
+    const mx = e.clientX - r.left - r.width / 2
+    const my = e.clientY - r.top - r.height / 2
+    el.style.transform = `translate(${mx * 0.18}px, ${my * 0.22}px)`
+  }
+  const magnetLeave = (e: RPointerEvent<HTMLElement>) => {
+    e.currentTarget.style.transform = "translate(0, 0)"
+  }
+
+  // ---- card glow follow (approach + jobs) ----
+  const glowMove = (e: RPointerEvent<HTMLElement>) => {
+    const el = e.currentTarget
+    const r = el.getBoundingClientRect()
+    el.style.setProperty("--mx", `${((e.clientX - r.left) / r.width) * 100}%`)
+    el.style.setProperty("--my", `${((e.clientY - r.top) / r.height) * 100}%`)
+  }
 
   const filteredJobs = JOBS.filter(
     (j) =>
@@ -232,6 +301,14 @@ export default function Home() {
   )
 
   const year = new Date().getFullYear()
+
+  // ---- split-char reveal factory ----
+  const splitChars = (word: string, baseDelay = 0, stride = 55) =>
+    [...word].map((ch, i) => (
+      <span key={i} className="ssl-char" style={{ ["--d" as string]: `${baseDelay + i * stride}ms` } as CSSProperties}>
+        {ch === " " ? "\u00A0" : ch}
+      </span>
+    ))
 
   return (
     <div
@@ -244,32 +321,28 @@ export default function Home() {
         overflowX: "clip",
       }}
     >
-      {/* grain + glow */}
+      {/* ===== ambient layers: grid + aurora + grain ===== */}
+      <div className="ssl-grid" />
+      <div className="ssl-aurora" />
       <div
         style={{
           position: "fixed",
           inset: 0,
           pointerEvents: "none",
           zIndex: 1,
-          opacity: 0.045,
+          opacity: 0.05,
           mixBlendMode: "overlay",
           backgroundImage:
-            "url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22140%22 height=%22140%22><filter id=%22n%22><feTurbulence type=%22fractalNoise%22 baseFrequency=%220.8%22 numOctaves=%222%22/></filter><rect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23n)%22/></svg>')",
+            "url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22140%22 height=%22140%22><filter id=%22n%22><feTurbulence type=%22fractalNoise%22 baseFrequency=%220.85%22 numOctaves=%222%22/></filter><rect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23n)%22/></svg>')",
         }}
       />
-      <div
-        style={{
-          position: "fixed",
-          top: "-32vh",
-          left: "50%",
-          transform: "translateX(-50%)",
-          width: "95vw",
-          height: "80vh",
-          pointerEvents: "none",
-          zIndex: 0,
-          background: "radial-gradient(ellipse at center,rgba(229,9,20,0.12),transparent 60%)",
-        }}
-      />
+
+      {/* ===== scroll progress ===== */}
+      <div ref={progressRef} className="ssl-progress" />
+
+      {/* ===== custom cursor ===== */}
+      <div ref={cursorRef} className="ssl-cursor" />
+      <div ref={cursorDotRef} className="ssl-cursor-dot" />
 
       {/* ============ NAV ============ */}
       <nav
@@ -286,13 +359,13 @@ export default function Home() {
           padding: "16px clamp(20px,5vw,64px)",
           background: "rgba(0,0,0,0.42)",
           opacity: 0,
-          backdropFilter: "blur(16px)",
-          WebkitBackdropFilter: "blur(16px)",
+          backdropFilter: "blur(18px) saturate(140%)",
+          WebkitBackdropFilter: "blur(18px) saturate(140%)",
           borderBottom: "1px solid rgba(255,255,255,0.07)",
         }}
       >
         <a href="#home" onClick={closeNav} style={{ display: "flex", alignItems: "center", gap: 11, textDecoration: "none" }}>
-          <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#e50914", boxShadow: "0 0 10px rgba(229,9,20,0.8)" }} />
+          <span className="ssl-tl-dot" style={{ width: 7, height: 7, borderRadius: "50%", background: "#e50914" }} />
           <span style={{ fontFamily: display, fontWeight: 600, fontSize: 18, letterSpacing: "0.2em", color: "#fff", textTransform: "uppercase" }}>
             Sixth Sense Legal
           </span>
@@ -300,7 +373,9 @@ export default function Home() {
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <a
             href="#appointments"
-            className="ssl-pill-light"
+            className="ssl-pill-light ssl-magnet"
+            onPointerMove={magnetMove}
+            onPointerLeave={magnetLeave}
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -316,7 +391,7 @@ export default function Home() {
               textDecoration: "none",
             }}
           >
-            Book ↗
+            <span>Book ↗</span>
           </a>
           <button
             onClick={openNav}
@@ -371,7 +446,7 @@ export default function Home() {
                   fontSize: 9,
                   letterSpacing: "0.18em",
                   textTransform: "uppercase",
-                  color: active ? "rgba(255,255,255,0.7)" : "transparent",
+                  color: active ? "rgba(255,255,255,0.75)" : "transparent",
                   transition: "color .3s",
                 }}
               >
@@ -384,7 +459,9 @@ export default function Home() {
                   borderRadius: "50%",
                   background: active ? "#e50914" : "transparent",
                   border: `1px solid ${active ? "#e50914" : "rgba(255,255,255,0.4)"}`,
-                  transition: "all .35s cubic-bezier(.16,1,.3,1)",
+                  transform: active ? "scale(1.25)" : "scale(1)",
+                  boxShadow: active ? "0 0 14px rgba(229,9,20,0.6)" : "none",
+                  transition: "all .4s cubic-bezier(.16,1,.3,1)",
                 }}
               />
             </a>
@@ -444,13 +521,14 @@ export default function Home() {
               ["#opportunities", "Opportunities"],
               ["#appointments", "Appointments"],
               ["#contact", "Contact"],
-            ].map(([href, label]) => (
+            ].map(([href, label], i) => (
               <a
                 key={href}
                 href={href}
                 onClick={closeNav}
                 className="ssl-menu-link"
                 style={{
+                  position: "relative",
                   fontFamily: display,
                   fontWeight: 700,
                   fontSize: "clamp(2.4rem,8vw,5rem)",
@@ -459,8 +537,13 @@ export default function Home() {
                   color: "#fff",
                   textDecoration: "none",
                   letterSpacing: "-0.01em",
+                  paddingLeft: 8,
+                  animation: `ssl-char-in .7s cubic-bezier(.16,1,.3,1) ${i * 70}ms backwards`,
                 }}
               >
+                <span style={{ color: "#e50914", fontSize: "0.6em", marginRight: 16, verticalAlign: "middle", opacity: 0.6 }}>
+                  0{i + 1}
+                </span>
                 {label}
               </a>
             ))}
@@ -506,6 +589,7 @@ export default function Home() {
           {/* red glow behind logo */}
           <div
             id="intro-glow2"
+            className="ssl-intro-pulse"
             style={{
               position: "absolute",
               width: "84vw",
@@ -513,7 +597,7 @@ export default function Home() {
               left: "50%",
               top: "50%",
               transform: "translate(-50%,-50%)",
-              background: "radial-gradient(circle,rgba(229,9,20,0.24),transparent 60%)",
+              background: "radial-gradient(circle,rgba(229,9,20,0.28),transparent 60%)",
               opacity: 0,
               transition: "opacity 1s ease",
               pointerEvents: "none",
@@ -535,7 +619,7 @@ export default function Home() {
               background: "rgba(12,12,12,0.88)",
               backdropFilter: "blur(12px)",
               WebkitBackdropFilter: "blur(12px)",
-              boxShadow: "0 30px 90px rgba(0,0,0,0.65)",
+              boxShadow: "0 30px 90px rgba(0,0,0,0.65), 0 0 0 1px rgba(229,9,20,0.08)",
               opacity: 1,
               transform: "translateY(0) scale(1)",
               transition: "opacity .6s ease, transform .6s cubic-bezier(.16,1,.3,1)",
@@ -545,7 +629,7 @@ export default function Home() {
               <img
                 src={LOGO}
                 alt="Sixth Sense Legal"
-                style={{ width: "clamp(116px,17vw,150px)", height: "auto", filter: "drop-shadow(0 0 30px rgba(229,9,20,0.3))", marginBottom: 16 }}
+                style={{ width: "clamp(116px,17vw,150px)", height: "auto", filter: "drop-shadow(0 0 30px rgba(229,9,20,0.35))", marginBottom: 16 }}
               />
               <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
                 <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#e50914", boxShadow: "0 0 10px rgba(229,9,20,0.7)" }} />
@@ -596,7 +680,9 @@ export default function Home() {
             <div style={{ display: "flex", justifyContent: "center" }}>
               <button
                 onClick={acceptDisclaimer}
-                className="ssl-btn-invert"
+                className="ssl-btn-invert ssl-magnet"
+                onPointerMove={magnetMove}
+                onPointerLeave={magnetLeave}
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -614,7 +700,7 @@ export default function Home() {
                   cursor: "pointer",
                 }}
               >
-                I Agree — Enter
+                <span>I Agree — Enter</span>
               </button>
             </div>
           </div>
@@ -634,15 +720,15 @@ export default function Home() {
               pointerEvents: "none",
             }}
           >
-            <img src={LOGO} alt="Sixth Sense Legal" style={{ width: "min(400px,66vw)", height: "auto", filter: "drop-shadow(0 0 60px rgba(229,9,20,0.34))" }} />
-            <span style={{ fontFamily: mono, fontSize: "clamp(11px,1.4vw,13px)", letterSpacing: "0.4em", textTransform: "uppercase", color: "rgba(255,255,255,0.6)" }}>
+            <img src={LOGO} alt="Sixth Sense Legal" style={{ width: "min(400px,66vw)", height: "auto", filter: "drop-shadow(0 0 60px rgba(229,9,20,0.4))" }} />
+            <span style={{ fontFamily: mono, fontSize: "clamp(11px,1.4vw,13px)", letterSpacing: "0.4em", textTransform: "uppercase", color: "rgba(255,255,255,0.65)" }}>
               Making Law Make Sense
             </span>
           </div>
         </div>
       )}
 
-      {/* ============ HERO (Iad-lab intro) ============ */}
+      {/* ============ HERO ============ */}
       <section
         id="home"
         style={{
@@ -679,25 +765,73 @@ export default function Home() {
           <span style={{ color: "rgba(255,255,255,0.32)" }}>Criminal · Economic · Regulatory</span>
         </div>
 
-        <div id="hero-words" ref={heroWordsRef} style={{ textAlign: "center", willChange: "transform", transition: "transform .35s cubic-bezier(.16,1,.3,1)" }}>
-          {(["Sixth", "Sense"] as const).map((w) => (
-            <h1
-              key={w}
-              style={{
-                margin: 0,
-                fontFamily: display,
-                fontWeight: 700,
-                textTransform: "uppercase",
-                color: "#fff",
-                fontSize: "clamp(4.4rem,23vw,22rem)",
-                lineHeight: 0.78,
-                letterSpacing: "-0.02em",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {w}
-            </h1>
-          ))}
+        {/* top-right meta rail */}
+        <div
+          data-reveal="up"
+          data-d="200"
+          style={{
+            position: "absolute",
+            top: 108,
+            right: "clamp(20px,6vw,72px)",
+            display: "flex",
+            flexDirection: "column",
+            gap: 5,
+            fontFamily: mono,
+            fontSize: 11,
+            letterSpacing: "0.08em",
+            textTransform: "uppercase",
+            color: "rgba(255,255,255,0.4)",
+            lineHeight: 1.5,
+            textAlign: "right",
+          }}
+        >
+          <span style={{ color: "rgba(255,255,255,0.65)" }}>N 13.057°</span>
+          <span style={{ color: "rgba(255,255,255,0.65)" }}>E 80.239°</span>
+          <span>Latitude · Longitude</span>
+          <span style={{ color: "#e50914" }}>Prince Towers · Nungambakkam</span>
+        </div>
+
+        <div
+          id="hero-words"
+          ref={heroWordsRef}
+          style={{
+            textAlign: "center",
+            willChange: "transform",
+            transition: "transform .4s cubic-bezier(.16,1,.3,1)",
+          }}
+        >
+          <h1
+            style={{
+              margin: 0,
+              fontFamily: display,
+              fontWeight: 700,
+              textTransform: "uppercase",
+              color: "#fff",
+              fontSize: "clamp(4.4rem,23vw,22rem)",
+              lineHeight: 0.78,
+              letterSpacing: "-0.02em",
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+            }}
+          >
+            {splitChars("Sixth", 300, 40)}
+          </h1>
+          <h1
+            style={{
+              margin: 0,
+              fontFamily: display,
+              fontWeight: 700,
+              textTransform: "uppercase",
+              color: "#fff",
+              fontSize: "clamp(4.4rem,23vw,22rem)",
+              lineHeight: 0.78,
+              letterSpacing: "-0.02em",
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+            }}
+          >
+            {splitChars("Sense", 520, 40)}
+          </h1>
           <h1
             style={{
               margin: 0,
@@ -710,21 +844,24 @@ export default function Home() {
               lineHeight: 0.78,
               letterSpacing: "-0.02em",
               whiteSpace: "nowrap",
+              overflow: "hidden",
             }}
           >
-            Legal
+            {splitChars("Legal", 740, 50)}
           </h1>
         </div>
 
-        <div data-reveal="up" data-d="140" style={{ textAlign: "center", marginTop: "clamp(28px,4vw,46px)", display: "flex", flexDirection: "column", alignItems: "center" }}>
+        <div data-reveal="up" data-d="900" style={{ textAlign: "center", marginTop: "clamp(28px,4vw,46px)", display: "flex", flexDirection: "column", alignItems: "center" }}>
           <div style={{ width: 54, height: 2, background: "#e50914", marginBottom: 26 }} />
-          <p style={{ maxWidth: 540, fontSize: "clamp(15px,1.5vw,17px)", lineHeight: 1.7, color: "rgba(255,255,255,0.6)", margin: "0 0 36px" }}>
+          <p style={{ maxWidth: 540, fontSize: "clamp(15px,1.5vw,17px)", lineHeight: 1.7, color: "rgba(255,255,255,0.65)", margin: "0 0 36px" }}>
             Exceptional legal representation across economic-offence, regulatory, tax and insolvency matters — built on integrity, expertise and client trust.
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 14, justifyContent: "center" }}>
             <a
               href="#appointments"
-              className="ssl-btn-invert"
+              className="ssl-btn-invert ssl-magnet"
+              onPointerMove={magnetMove}
+              onPointerLeave={magnetLeave}
               style={{
                 display: "inline-flex",
                 alignItems: "center",
@@ -742,11 +879,13 @@ export default function Home() {
                 textDecoration: "none",
               }}
             >
-              Book an Appointment ↗
+              <span>Book an Appointment ↗</span>
             </a>
             <a
               href="#about"
-              className="ssl-btn-ghost"
+              className="ssl-btn-ghost ssl-magnet"
+              onPointerMove={magnetMove}
+              onPointerLeave={magnetLeave}
               style={{
                 display: "inline-flex",
                 alignItems: "center",
@@ -764,7 +903,7 @@ export default function Home() {
                 textDecoration: "none",
               }}
             >
-              Learn More
+              <span>Learn More</span>
             </a>
           </div>
         </div>
@@ -788,6 +927,51 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ============ CREDENTIALS MARQUEE ============ */}
+      <section
+        aria-label="Appears before"
+        style={{
+          position: "relative",
+          zIndex: 2,
+          padding: "22px 0",
+          borderTop: "1px solid rgba(255,255,255,0.07)",
+          borderBottom: "1px solid rgba(255,255,255,0.07)",
+          background: "rgba(255,255,255,0.015)",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 20, padding: "0 clamp(20px,6vw,72px) 12px" }}>
+          <span className="ssl-tl-dot" style={{ width: 6, height: 6, borderRadius: "50%", background: "#e50914" }} />
+          <span style={{ fontFamily: mono, fontSize: 10, letterSpacing: "0.26em", textTransform: "uppercase", color: "rgba(255,255,255,0.45)" }}>
+            Appears before
+          </span>
+        </div>
+        <div className="ssl-marquee-wrap">
+          <div className="ssl-marquee-track">
+            {[...CREDENTIALS, ...CREDENTIALS].map((c, i) => (
+              <span
+                key={i}
+                style={{
+                  fontFamily: display,
+                  fontWeight: 600,
+                  fontSize: "clamp(1.4rem,2.6vw,2.2rem)",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.02em",
+                  color: i % 2 ? "transparent" : "#fff",
+                  WebkitTextStroke: i % 2 ? "1px rgba(255,255,255,0.35)" : "0",
+                  whiteSpace: "nowrap",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 60,
+                }}
+              >
+                {c}
+                <span style={{ color: "#e50914", fontSize: "0.5em" }}>◆</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ============ ABOUT ============ */}
       <section id="about" style={{ position: "relative", zIndex: 2, padding: "clamp(80px,11vw,150px) clamp(20px,6vw,90px)", borderTop: "1px solid rgba(255,255,255,0.07)" }}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: "clamp(40px,6vw,90px)", maxWidth: 1180, margin: "0 auto", alignItems: "start" }}>
@@ -806,11 +990,11 @@ export default function Home() {
             </h2>
           </div>
           <div data-reveal="up" data-d="120">
-            <p style={{ fontSize: "clamp(1.1rem,1.9vw,1.5rem)", lineHeight: 1.62, color: "rgba(255,255,255,0.78)", margin: "0 0 22px", fontWeight: 300 }}>
+            <p style={{ fontSize: "clamp(1.1rem,1.9vw,1.5rem)", lineHeight: 1.62, color: "rgba(255,255,255,0.82)", margin: "0 0 22px", fontWeight: 300 }}>
               Since 2015, <span style={{ color: "#fff", fontWeight: 500 }}>SIXTH SENSE LEGAL</span> has been providing exceptional legal services with a focus on integrity, expertise, and client satisfaction.
             </p>
-            <p style={{ fontSize: "clamp(1rem,1.5vw,1.15rem)", lineHeight: 1.8, color: "rgba(255,255,255,0.55)", margin: 0 }}>
-              Our team of experienced professionals is dedicated to delivering the highest quality legal representation across a wide range of practice areas.
+            <p style={{ fontSize: "clamp(1rem,1.5vw,1.15rem)", lineHeight: 1.8, color: "rgba(255,255,255,0.58)", margin: 0 }}>
+              Our team of experienced professionals is dedicated to delivering the highest quality legal representation across a wide range of practice areas — bringing a sixth sense of judgment to the hardest matters.
             </p>
           </div>
         </div>
@@ -833,7 +1017,7 @@ export default function Home() {
             { n: "95%", dot: false, label: "Success Rate" },
             { n: "24/7", dot: false, label: "Client Support", last: true },
           ].map((s, i) => (
-            <div key={i} style={{ padding: "34px 24px", borderRight: s.last ? undefined : "1px solid rgba(255,255,255,0.08)" }}>
+            <div key={i} className="ssl-stat" style={{ padding: "34px 24px", borderRight: s.last ? undefined : "1px solid rgba(255,255,255,0.08)" }}>
               <div style={{ fontFamily: display, fontWeight: 700, fontSize: "clamp(2.6rem,4.5vw,3.6rem)", lineHeight: 1, color: "#fff" }}>
                 {s.n}
                 {s.dot && <span style={{ color: "#e50914" }}>.</span>}
@@ -870,20 +1054,20 @@ export default function Home() {
               { y: "2023", d: 240, last: true, title: "Recognition & Awards", body: "Recognized for excellence in legal services and client satisfaction." },
             ].map((it) => (
               <div key={it.y} data-reveal="up" data-d={it.d || undefined} style={{ display: "grid", gridTemplateColumns: "clamp(70px,12vw,120px) 36px 1fr", alignItems: "start" }}>
-                <div style={{ fontFamily: display, fontWeight: 700, fontSize: "clamp(1.5rem,3vw,2.1rem)", color: "rgba(255,255,255,0.32)", textAlign: "right", paddingRight: 18, lineHeight: 1 }}>{it.y}</div>
+                <div style={{ fontFamily: display, fontWeight: 700, fontSize: "clamp(1.5rem,3vw,2.1rem)", color: "rgba(255,255,255,0.38)", textAlign: "right", paddingRight: 18, lineHeight: 1 }}>{it.y}</div>
                 <div style={{ position: "relative", display: "flex", justifyContent: "center", alignSelf: "stretch" }}>
                   <span
                     style={
                       it.last
                         ? { position: "absolute", top: "-4px", height: 14, width: 1, background: "rgba(255,255,255,0.12)" }
-                        : { position: "absolute", top: it.top, bottom: "-28px", width: 1, background: "rgba(255,255,255,0.12)" }
+                        : { position: "absolute", top: it.top, bottom: "-28px", width: 1, background: "linear-gradient(180deg, rgba(229,9,20,0.4), rgba(255,255,255,0.08))" }
                     }
                   />
-                  <span style={{ position: "relative", width: 11, height: 11, borderRadius: "50%", background: "#e50914", boxShadow: "0 0 0 4px rgba(229,9,20,0.15)", marginTop: 4 }} />
+                  <span className="ssl-tl-dot" style={{ position: "relative", width: 11, height: 11, borderRadius: "50%", background: "#e50914", marginTop: 4 }} />
                 </div>
                 <div style={{ paddingBottom: it.last ? 0 : 40 }}>
                   <h3 style={{ fontFamily: display, fontWeight: 600, fontSize: "clamp(1.3rem,2.4vw,1.7rem)", textTransform: "uppercase", letterSpacing: "0.01em", color: "#fff", margin: "0 0 8px" }}>{it.title}</h3>
-                  <p style={{ fontSize: 15, lineHeight: 1.7, color: "rgba(255,255,255,0.55)", margin: 0, maxWidth: 560 }}>{it.body}</p>
+                  <p style={{ fontSize: 15, lineHeight: 1.7, color: "rgba(255,255,255,0.58)", margin: 0, maxWidth: 560 }}>{it.body}</p>
                 </div>
               </div>
             ))}
@@ -907,7 +1091,7 @@ export default function Home() {
               <br />
               We Play
             </h2>
-            <p data-reveal="up" data-d="100" style={{ maxWidth: 420, fontSize: 15, lineHeight: 1.7, color: "rgba(255,255,255,0.55)", margin: 0 }}>
+            <p data-reveal="up" data-d="100" style={{ maxWidth: 420, fontSize: 15, lineHeight: 1.7, color: "rgba(255,255,255,0.6)", margin: 0 }}>
               Each card is a practice area. <span style={{ color: "#fff" }}>Tap any card to flip it</span> — cards edged in <span style={{ color: "#e50914" }}>red</span> open into their sub-fields.
             </p>
           </div>
@@ -930,7 +1114,7 @@ export default function Home() {
                         width: "100%",
                         height: "100%",
                         transformStyle: "preserve-3d",
-                        transition: "transform .7s cubic-bezier(.7,0,.2,1)",
+                        transition: "transform .8s cubic-bezier(.7,0,.2,1)",
                         transform: isFlipped ? "rotateY(180deg)" : "rotateY(0deg)",
                       }}
                     >
@@ -941,9 +1125,9 @@ export default function Home() {
                           inset: 0,
                           backfaceVisibility: "hidden",
                           WebkitBackfaceVisibility: "hidden",
-                          background: "#fff",
+                          background: "linear-gradient(145deg, #ffffff 0%, #f3f3f3 100%)",
                           borderRadius: 14,
-                          boxShadow: `inset 0 0 0 2px ${borderColor}`,
+                          boxShadow: `inset 0 0 0 2px ${borderColor}, 0 8px 24px -8px rgba(0,0,0,0.6)`,
                           padding: 20,
                           display: "flex",
                           flexDirection: "column",
@@ -953,7 +1137,7 @@ export default function Home() {
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                           <span style={{ fontFamily: mono, fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(0,0,0,0.4)" }}>Practice</span>
                           {c.children && (
-                            <span style={{ width: 22, height: 22, borderRadius: "50%", background: "#e50914", color: "#fff", fontFamily: display, fontWeight: 700, fontSize: 17, display: "flex", alignItems: "center", justifyContent: "center", lineHeight: 1 }}>+</span>
+                            <span style={{ width: 22, height: 22, borderRadius: "50%", background: "#e50914", color: "#fff", fontFamily: display, fontWeight: 700, fontSize: 17, display: "flex", alignItems: "center", justifyContent: "center", lineHeight: 1, boxShadow: "0 0 12px rgba(229,9,20,0.55)" }}>+</span>
                           )}
                         </div>
                         <div style={{ fontFamily: display, fontWeight: 700, fontSize: "clamp(1.7rem,2.6vw,2.3rem)", lineHeight: 0.92, textTransform: "uppercase", color: "#000", letterSpacing: "-0.01em" }}>{c.abbr}</div>
@@ -970,9 +1154,9 @@ export default function Home() {
                           backfaceVisibility: "hidden",
                           WebkitBackfaceVisibility: "hidden",
                           transform: "rotateY(180deg)",
-                          background: "#0a0a0a",
+                          background: "linear-gradient(145deg, #0a0a0a 0%, #050505 100%)",
                           borderRadius: 14,
-                          boxShadow: `inset 0 0 0 2px ${borderColor}`,
+                          boxShadow: `inset 0 0 0 2px ${borderColor}, 0 8px 24px -8px rgba(229,9,20,0.3)`,
                           padding: 20,
                           display: "flex",
                           flexDirection: "column",
@@ -1017,7 +1201,7 @@ export default function Home() {
             >
               How We Work
             </h2>
-            <p data-reveal="up" data-d="100" style={{ fontSize: 16, lineHeight: 1.8, color: "rgba(255,255,255,0.58)", margin: 0 }}>
+            <p data-reveal="up" data-d="100" style={{ fontSize: 16, lineHeight: 1.8, color: "rgba(255,255,255,0.62)", margin: 0 }}>
               At Sixth Sense Legal, our approach is rooted in integrity, expertise, and a deep commitment to our clients. We believe in clear communication, thorough research, and strategic advocacy tailored to each unique case. Our team collaborates closely to ensure every client receives personalized attention and the highest standard of legal service.
             </p>
           </div>
@@ -1027,10 +1211,17 @@ export default function Home() {
               { n: "02", d: 100, title: "Collaborative", body: "Our lawyers work as a team, leveraging diverse expertise to develop creative, effective solutions for complex legal challenges." },
               { n: "03", d: 200, title: "Ethical & Strategic", body: "We uphold the highest ethical standards and pursue every matter with diligence, discretion, and a focus on long-term results." },
             ].map((c) => (
-              <div key={c.n} data-reveal="up" data-d={c.d || undefined} className="ssl-approach" style={{ border: "1px solid rgba(255,255,255,0.1)", borderRadius: 6, padding: "34px 30px", background: "rgba(255,255,255,0.015)" }}>
+              <div
+                key={c.n}
+                data-reveal="up"
+                data-d={c.d || undefined}
+                className="ssl-approach"
+                onPointerMove={glowMove}
+                style={{ border: "1px solid rgba(255,255,255,0.1)", borderRadius: 6, padding: "34px 30px", background: "rgba(255,255,255,0.015)" }}
+              >
                 <div style={{ fontFamily: mono, fontSize: 12, letterSpacing: "0.18em", color: "#e50914", marginBottom: 18 }}>{c.n}</div>
                 <h3 style={{ fontFamily: display, fontWeight: 700, fontSize: "1.6rem", textTransform: "uppercase", letterSpacing: "0.01em", color: "#fff", margin: "0 0 14px" }}>{c.title}</h3>
-                <p style={{ fontSize: 15, lineHeight: 1.75, color: "rgba(255,255,255,0.55)", margin: 0 }}>{c.body}</p>
+                <p style={{ fontSize: 15, lineHeight: 1.75, color: "rgba(255,255,255,0.58)", margin: 0 }}>{c.body}</p>
               </div>
             ))}
           </div>
@@ -1038,7 +1229,7 @@ export default function Home() {
       </section>
 
       {/* ============ OPPORTUNITIES ============ */}
-      <section id="opportunities" style={{ position: "relative", zIndex: 2, padding: "clamp(80px,11vw,150px) clamp(20px,6vw,90px)", borderTop: "1px solid rgba(255,255,255,0.07)" }}>
+      <section id="opportunities" style={{ position: "relative", zIndex: 2, padding: "clamp(80px,11vw,150px) clamp(20px,6vw,90px)", background: "linear-gradient(180deg,#000,#070707)", borderTop: "1px solid rgba(255,255,255,0.07)" }}>
         <div style={{ maxWidth: 1180, margin: "0 auto" }}>
           <div data-reveal="up" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 24 }}>
             <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#e50914" }} />
@@ -1050,7 +1241,7 @@ export default function Home() {
           >
             Join The Team
           </h2>
-          <p data-reveal="up" data-d="100" style={{ maxWidth: 640, fontSize: 16, lineHeight: 1.8, color: "rgba(255,255,255,0.55)", margin: "0 0 clamp(34px,5vw,52px)" }}>
+          <p data-reveal="up" data-d="100" style={{ maxWidth: 640, fontSize: 16, lineHeight: 1.8, color: "rgba(255,255,255,0.58)", margin: "0 0 clamp(34px,5vw,52px)" }}>
             Join our team of legal professionals and contribute to our mission of providing exceptional legal services. Explore current openings and apply for positions that match your skills and career goals.
           </p>
 
@@ -1099,16 +1290,25 @@ export default function Home() {
               </select>
             </div>
           </div>
-          <div style={{ fontFamily: mono, fontSize: 11, letterSpacing: "0.18em", textTransform: "uppercase", color: "rgba(255,255,255,0.4)", marginBottom: 26 }}>{filteredJobs.length} open positions</div>
+          <div style={{ fontFamily: mono, fontSize: 11, letterSpacing: "0.18em", textTransform: "uppercase", color: "rgba(255,255,255,0.45)", marginBottom: 26 }}>
+            <span style={{ color: "#e50914" }}>●</span> {filteredJobs.length} open positions
+          </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))", gap: 18 }}>
             {filteredJobs.map((job, i) => (
-              <div key={job.id} data-reveal="up" data-d={i * 50 || undefined} className="ssl-job" style={{ border: "1px solid rgba(255,255,255,0.1)", borderRadius: 6, padding: "28px 26px", background: "rgba(255,255,255,0.015)", display: "flex", flexDirection: "column" }}>
+              <div
+                key={job.id}
+                data-reveal="up"
+                data-d={i * 50 || undefined}
+                className="ssl-job"
+                onPointerMove={glowMove}
+                style={{ border: "1px solid rgba(255,255,255,0.1)", borderRadius: 6, padding: "28px 26px", background: "rgba(255,255,255,0.015)", display: "flex", flexDirection: "column" }}
+              >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 14, marginBottom: 18 }}>
                   <h3 style={{ fontFamily: display, fontWeight: 700, fontSize: "1.5rem", textTransform: "uppercase", letterSpacing: "0.01em", color: "#fff", margin: 0, lineHeight: 1.0 }}>{job.title}</h3>
                   <span style={{ flexShrink: 0, fontFamily: mono, fontSize: 9, letterSpacing: "0.1em", textTransform: "uppercase", color: "#e50914", border: "1px solid rgba(229,9,20,0.5)", borderRadius: 999, padding: "5px 11px" }}>{job.category}</span>
                 </div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 18px", marginBottom: 18, fontSize: 13, color: "rgba(255,255,255,0.5)" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 18px", marginBottom: 18, fontSize: 13, color: "rgba(255,255,255,0.55)" }}>
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
                     <span style={{ width: 4, height: 4, borderRadius: "50%", background: "#e50914" }} />
                     {job.experience}
@@ -1118,13 +1318,15 @@ export default function Home() {
                     {job.location}
                   </span>
                 </div>
-                <p style={{ fontSize: 14, lineHeight: 1.7, color: "rgba(255,255,255,0.55)", margin: "0 0 24px", flex: 1 }}>{job.description}</p>
+                <p style={{ fontSize: 14, lineHeight: 1.7, color: "rgba(255,255,255,0.6)", margin: "0 0 24px", flex: 1 }}>{job.description}</p>
                 <a
                   href="#appointments"
-                  className="ssl-pill-light"
+                  className="ssl-pill-light ssl-magnet"
+                  onPointerMove={magnetMove}
+                  onPointerLeave={magnetLeave}
                   style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, padding: "13px 24px", background: "transparent", color: "#fff", border: "1px solid rgba(255,255,255,0.25)", borderRadius: 999, fontFamily: mono, fontWeight: 500, fontSize: 12, letterSpacing: "0.1em", textTransform: "uppercase", textDecoration: "none" }}
                 >
-                  Apply Now ↗
+                  <span>Apply Now ↗</span>
                 </a>
               </div>
             ))}
@@ -1135,7 +1337,7 @@ export default function Home() {
       {/* ============ APPOINTMENTS ============ */}
       <section
         id="appointments"
-        style={{ position: "relative", zIndex: 2, padding: "clamp(80px,11vw,150px) clamp(20px,6vw,90px)", background: "linear-gradient(180deg,#000,#070707)", borderTop: "1px solid rgba(255,255,255,0.07)" }}
+        style={{ position: "relative", zIndex: 2, padding: "clamp(80px,11vw,150px) clamp(20px,6vw,90px)", borderTop: "1px solid rgba(255,255,255,0.07)" }}
       >
         <div style={{ maxWidth: 1180, margin: "0 auto" }}>
           <div data-reveal="up" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 24 }}>
@@ -1148,7 +1350,7 @@ export default function Home() {
           >
             Book A Consultation
           </h2>
-          <p data-reveal="up" data-d="100" style={{ maxWidth: 640, fontSize: 16, lineHeight: 1.8, color: "rgba(255,255,255,0.55)", margin: "0 0 clamp(34px,5vw,52px)" }}>
+          <p data-reveal="up" data-d="100" style={{ maxWidth: 640, fontSize: 16, lineHeight: 1.8, color: "rgba(255,255,255,0.58)", margin: "0 0 clamp(34px,5vw,52px)" }}>
             Schedule a consultation with our legal experts. Fill out the form below and we will get back to you to confirm your appointment.
           </p>
 
@@ -1211,14 +1413,14 @@ export default function Home() {
               className="ssl-btn-invert"
               style={{ marginTop: 24, width: "100%", padding: 16, background: "#fff", color: "#000", border: "1px solid #fff", borderRadius: 999, fontFamily: mono, fontWeight: 500, fontSize: 13, letterSpacing: "0.12em", textTransform: "uppercase", cursor: "pointer" }}
             >
-              Request Appointment ↗
+              <span>Request Appointment ↗</span>
             </button>
           </form>
         </div>
       </section>
 
       {/* ============ CONTACT ============ */}
-      <section id="contact" style={{ position: "relative", zIndex: 2, padding: "clamp(80px,11vw,150px) clamp(20px,6vw,90px)", borderTop: "1px solid rgba(255,255,255,0.07)" }}>
+      <section id="contact" style={{ position: "relative", zIndex: 2, padding: "clamp(80px,11vw,150px) clamp(20px,6vw,90px)", borderTop: "1px solid rgba(255,255,255,0.07)", background: "linear-gradient(180deg,#000,#070707)" }}>
         <div style={{ maxWidth: 1180, margin: "0 auto" }}>
           <div data-reveal="up" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 24 }}>
             <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#e50914" }} />
@@ -1230,7 +1432,7 @@ export default function Home() {
           >
             Get In Touch
           </h2>
-          <p data-reveal="up" data-d="100" style={{ maxWidth: 560, fontSize: 16, lineHeight: 1.8, color: "rgba(255,255,255,0.55)", margin: "0 0 clamp(40px,5vw,60px)" }}>
+          <p data-reveal="up" data-d="100" style={{ maxWidth: 560, fontSize: 16, lineHeight: 1.8, color: "rgba(255,255,255,0.58)", margin: "0 0 clamp(40px,5vw,60px)" }}>
             Get in touch with us for any inquiries or legal assistance.
           </p>
 
@@ -1242,7 +1444,7 @@ export default function Home() {
               style={{ textDecoration: "none", padding: "36px 28px 36px 0", borderBottom: "1px solid rgba(255,255,255,0.1)" }}
             >
               <div style={{ fontFamily: mono, fontSize: 10, letterSpacing: "0.2em", textTransform: "uppercase", color: "#e50914", marginBottom: 14 }}>Address</div>
-              <div className="ssl-link-soft" style={{ fontSize: 16, lineHeight: 1.6, color: "rgba(255,255,255,0.8)" }}>
+              <div className="ssl-link-soft underline-sweep" style={{ fontSize: 16, lineHeight: 1.6, color: "rgba(255,255,255,0.82)", display: "inline-block" }}>
                 Prince Towers, College Road,
                 <br />
                 Nungambakkam, Chennai
@@ -1250,11 +1452,11 @@ export default function Home() {
             </a>
             <div style={{ padding: "36px 28px", borderBottom: "1px solid rgba(255,255,255,0.1)", borderLeft: "1px solid rgba(255,255,255,0.08)" }}>
               <div style={{ fontFamily: mono, fontSize: 10, letterSpacing: "0.2em", textTransform: "uppercase", color: "#e50914", marginBottom: 14 }}>Phone</div>
-              <a href="tel:04445266510" className="ssl-link-soft" style={{ fontSize: 16, color: "rgba(255,255,255,0.8)", textDecoration: "none" }}>044-4526-6510</a>
+              <a href="tel:04445266510" className="ssl-link-soft underline-sweep" style={{ fontSize: 16, color: "rgba(255,255,255,0.82)", textDecoration: "none", display: "inline-block", position: "relative" }}>044-4526-6510</a>
             </div>
             <div style={{ padding: "36px 0 36px 28px", borderBottom: "1px solid rgba(255,255,255,0.1)", borderLeft: "1px solid rgba(255,255,255,0.08)" }}>
               <div style={{ fontFamily: mono, fontSize: 10, letterSpacing: "0.2em", textTransform: "uppercase", color: "#e50914", marginBottom: 14 }}>Email</div>
-              <a href="mailto:sixthsenselegal@gmail.com" className="ssl-link-soft" style={{ fontSize: 16, color: "rgba(255,255,255,0.8)", textDecoration: "none", wordBreak: "break-all" }}>sixthsenselegal@gmail.com</a>
+              <a href="mailto:sixthsenselegal@gmail.com" className="ssl-link-soft underline-sweep" style={{ fontSize: 16, color: "rgba(255,255,255,0.82)", textDecoration: "none", wordBreak: "break-all", display: "inline-block", position: "relative" }}>sixthsenselegal@gmail.com</a>
             </div>
           </div>
 
@@ -1295,8 +1497,9 @@ export default function Home() {
             ))}
           </div>
         </div>
-        <div style={{ maxWidth: 1180, margin: "34px auto 0", paddingTop: 24, borderTop: "1px solid rgba(255,255,255,0.07)", fontFamily: mono, fontSize: 10, letterSpacing: "0.08em", color: "rgba(255,255,255,0.35)" }}>
-          © {year} Sixth Sense Legal · All rights reserved.
+        <div style={{ maxWidth: 1180, margin: "34px auto 0", paddingTop: 24, borderTop: "1px solid rgba(255,255,255,0.07)", display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 14, fontFamily: mono, fontSize: 10, letterSpacing: "0.08em", color: "rgba(255,255,255,0.35)" }}>
+          <span>© {year} Sixth Sense Legal · All rights reserved.</span>
+          <span>Crafted with discretion · Chennai, IN</span>
         </div>
       </footer>
     </div>
@@ -1309,7 +1512,7 @@ const fieldLabel: CSSProperties = {
   fontSize: 10,
   letterSpacing: "0.14em",
   textTransform: "uppercase",
-  color: "rgba(255,255,255,0.5)",
+  color: "rgba(255,255,255,0.55)",
   marginBottom: 9,
 }
 

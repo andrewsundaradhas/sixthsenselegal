@@ -1,14 +1,17 @@
 /* ============================================================
-   Sixth Sense Legal v2 — cinematic single-page redesign
-   Ported from the Claude Design handoff (Ciridae / CAH / Shelby / Iad-lab).
-   Holds the bits inline styles can't express: ::selection, placeholders,
-   keyframes, and :hover / :focus states.
+   Sixth Sense Legal — Premium Layer
+   Black / White / #e50914 — kept.
+   This file holds everything inline styles can't express:
+   ::selection, placeholders, keyframes, hover states, and
+   the premium motion vocabulary (magnetic, tilt, marquee,
+   split-char reveals, scroll progress, cursor).
    ============================================================ */
 
 .ssl-root ::selection { background: #e50914; color: #fff; }
 .ssl-root input::placeholder,
 .ssl-root textarea::placeholder { color: rgba(255, 255, 255, 0.28); }
 
+/* ---- scroll-dot ---- */
 @keyframes ssl-scrolldot {
   0%   { transform: translateY(0);    opacity: 0; }
   30%  { opacity: 1; }
@@ -16,59 +19,374 @@
 }
 .ssl-scrolldot { animation: ssl-scrolldot 1.8s ease-in-out infinite; }
 
-/* ---- buttons / pills ---- */
-.ssl-btn-invert { transition: all .3s; }
-.ssl-btn-invert:hover { background: transparent !important; color: #fff !important; }
-
-.ssl-btn-ghost { transition: all .3s; }
-.ssl-btn-ghost:hover {
-  border-color: #fff !important;
-  background: rgba(255, 255, 255, 0.06) !important;
+/* ============================================================
+   AMBIENT BACKGROUND — grid + aurora
+   ============================================================ */
+.ssl-grid {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 20%, black 0%, transparent 70%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 20%, black 0%, transparent 70%);
 }
 
-.ssl-pill-light { transition: all .3s; }
+@keyframes ssl-aurora {
+  0%, 100% { transform: translate3d(-8%, -4%, 0) scale(1); opacity: .55; }
+  50%      { transform: translate3d(6%, 4%, 0) scale(1.08); opacity: .8; }
+}
+.ssl-aurora {
+  position: fixed;
+  inset: -20vh -20vw auto -20vw;
+  height: 110vh;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(40vw 30vw at 30% 20%, rgba(229,9,20,0.18), transparent 60%),
+    radial-gradient(35vw 28vw at 75% 15%, rgba(229,9,20,0.10), transparent 60%);
+  filter: blur(40px);
+  animation: ssl-aurora 18s ease-in-out infinite;
+}
+
+/* ============================================================
+   SCROLL PROGRESS BAR
+   ============================================================ */
+.ssl-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2px;
+  width: 0;
+  background: linear-gradient(90deg, #e50914 0%, #ff4d57 100%);
+  box-shadow: 0 0 12px rgba(229, 9, 20, 0.7);
+  z-index: 50;
+  transition: width .08s linear;
+}
+
+/* ============================================================
+   CUSTOM CURSOR (desktop only)
+   ============================================================ */
+.ssl-cursor,
+.ssl-cursor-dot {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 9999;
+  will-change: transform;
+}
+.ssl-cursor {
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  transition: width .25s ease, height .25s ease, border-color .25s ease, background .25s ease;
+  mix-blend-mode: difference;
+}
+.ssl-cursor-dot {
+  width: 4px;
+  height: 4px;
+  background: #e50914;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.ssl-cursor.is-hover {
+  width: 60px;
+  height: 60px;
+  border-color: #e50914;
+  background: rgba(229, 9, 20, 0.08);
+}
+@media (hover: none), (max-width: 768px) {
+  .ssl-cursor, .ssl-cursor-dot { display: none !important; }
+}
+
+/* ============================================================
+   BUTTONS / PILLS — magnetic-ready, premium hover
+   ============================================================ */
+.ssl-btn-invert {
+  position: relative;
+  overflow: hidden;
+  transition: transform .4s cubic-bezier(.16,1,.3,1), box-shadow .4s ease;
+}
+.ssl-btn-invert::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #e50914, #ff4d57);
+  transform: translateY(100%);
+  transition: transform .5s cubic-bezier(.16,1,.3,1);
+  z-index: 0;
+}
+.ssl-btn-invert > * { position: relative; z-index: 1; }
+.ssl-btn-invert:hover {
+  color: #fff !important;
+  box-shadow: 0 18px 40px -16px rgba(229,9,20,0.65);
+}
+.ssl-btn-invert:hover::before {
+  transform: translateY(0);
+}
+
+.ssl-btn-ghost {
+  position: relative;
+  overflow: hidden;
+  transition: border-color .35s, color .35s, background .35s, transform .35s;
+}
+.ssl-btn-ghost::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(229,9,20,0.10);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .5s cubic-bezier(.16,1,.3,1);
+  z-index: 0;
+}
+.ssl-btn-ghost > * { position: relative; z-index: 1; }
+.ssl-btn-ghost:hover {
+  border-color: #e50914 !important;
+  color: #fff !important;
+}
+.ssl-btn-ghost:hover::before { transform: scaleX(1); }
+
+.ssl-pill-light {
+  position: relative;
+  overflow: hidden;
+  transition: color .3s, border-color .3s, transform .3s;
+}
+.ssl-pill-light::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  transform: translateY(110%);
+  transition: transform .45s cubic-bezier(.16,1,.3,1);
+  z-index: 0;
+}
+.ssl-pill-light > * { position: relative; z-index: 1; }
 .ssl-pill-light:hover {
-  background: #fff !important;
   color: #000 !important;
   border-color: #fff !important;
 }
+.ssl-pill-light:hover::before { transform: translateY(0); }
 
-/* ---- nav / menu / footer / contact links ---- */
-.ssl-menu-link { transition: color .25s; }
-.ssl-menu-link:hover { color: #e50914 !important; }
+/* magnetic hover slot — components set this transform via JS */
+.ssl-magnet {
+  transition: transform .35s cubic-bezier(.16,1,.3,1);
+  will-change: transform;
+}
 
-.ssl-link-soft { transition: color .25s; }
+/* ============================================================
+   NAV / MENU / FOOTER LINKS
+   ============================================================ */
+.ssl-menu-link {
+  position: relative;
+  transition: color .3s, transform .5s cubic-bezier(.16,1,.3,1);
+}
+.ssl-menu-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 6px;
+  width: 0;
+  height: 2px;
+  background: #e50914;
+  transition: width .5s cubic-bezier(.16,1,.3,1);
+}
+.ssl-menu-link:hover {
+  color: #e50914 !important;
+  transform: translateX(14px);
+}
+.ssl-menu-link:hover::after { width: 60%; }
+
+.ssl-link-soft {
+  position: relative;
+  transition: color .25s;
+}
 .ssl-link-soft:hover { color: #fff !important; }
+.ssl-link-soft.underline-sweep::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -3px;
+  width: 100%;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform .45s cubic-bezier(.16,1,.3,1);
+}
+.ssl-link-soft.underline-sweep:hover::after {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
 
-/* ---- CAH practice cards ----
-   Base rotation rides on a CSS var so :hover can override the transform
-   (inline transform would otherwise win on specificity). */
+/* ============================================================
+   PRACTICE AREA CARDS — scatter + 3D hover
+   ============================================================ */
 .ssl-card {
   transform: rotate(var(--rot, 0deg));
-  transition: transform .55s cubic-bezier(.16, 1, .3, 1);
+  transition:
+    transform .7s cubic-bezier(.16, 1, .3, 1),
+    filter .5s ease;
+  will-change: transform;
 }
 .ssl-card:hover {
-  transform: rotate(0deg) translateY(-12px) scale(1.04);
+  transform: rotate(0deg) translateY(-14px) scale(1.05);
+  filter: drop-shadow(0 30px 40px rgba(229, 9, 20, 0.25));
+  z-index: 3;
 }
 
-/* ---- approach cards ---- */
-.ssl-approach {
-  transition: border-color .35s, transform .35s cubic-bezier(.16, 1, .3, 1);
-}
-.ssl-approach:hover {
-  border-color: rgba(229, 9, 20, 0.55) !important;
-  transform: perspective(900px) rotateX(5deg) translateY(-8px);
-}
-
-/* ---- job cards ---- */
+/* ============================================================
+   APPROACH + JOB CARDS — glow border on hover
+   ============================================================ */
+.ssl-approach,
 .ssl-job {
-  transition: border-color .35s, transform .35s cubic-bezier(.16, 1, .3, 1);
+  position: relative;
+  overflow: hidden;
+  transition:
+    border-color .4s,
+    transform .5s cubic-bezier(.16, 1, .3, 1),
+    background .4s;
 }
+.ssl-approach::before,
+.ssl-job::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle at var(--mx, 50%) var(--my, 50%),
+    rgba(229, 9, 20, 0.22),
+    transparent 40%
+  );
+  opacity: 0;
+  transition: opacity .35s ease;
+  pointer-events: none;
+}
+.ssl-approach:hover,
 .ssl-job:hover {
-  border-color: rgba(229, 9, 20, 0.5) !important;
-  transform: translateY(-6px);
+  border-color: rgba(229, 9, 20, 0.55) !important;
+  background: rgba(229, 9, 20, 0.025) !important;
+  transform: translateY(-8px);
+}
+.ssl-approach:hover::before,
+.ssl-job:hover::before { opacity: 1; }
+
+.ssl-approach:hover { transform: perspective(900px) rotateX(4deg) translateY(-8px); }
+
+/* ============================================================
+   FORM FIELDS
+   ============================================================ */
+.ssl-input {
+  transition: border-color .3s, box-shadow .3s, background .3s;
+}
+.ssl-input:hover {
+  border-color: rgba(255, 255, 255, 0.35) !important;
+}
+.ssl-input:focus {
+  border-color: #e50914 !important;
+  box-shadow: 0 0 0 3px rgba(229, 9, 20, 0.14);
+  background: #0e0e0e !important;
 }
 
-/* ---- form fields ---- */
-.ssl-input { transition: border-color .25s; }
-.ssl-input:focus { border-color: #e50914 !important; }
+/* ============================================================
+   MARQUEE — infinite credential strip
+   ============================================================ */
+@keyframes ssl-marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+.ssl-marquee-track {
+  display: flex;
+  gap: 60px;
+  width: max-content;
+  animation: ssl-marquee 48s linear infinite;
+  will-change: transform;
+}
+.ssl-marquee-wrap:hover .ssl-marquee-track { animation-play-state: paused; }
+
+/* fade edges */
+.ssl-marquee-wrap {
+  position: relative;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, black 10%, black 90%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, black 10%, black 90%, transparent);
+}
+
+/* ============================================================
+   SPLIT-CHAR REVEAL (for hero headline)
+   ============================================================ */
+.ssl-char {
+  display: inline-block;
+  transform: translateY(110%);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: ssl-char-in .9s cubic-bezier(.16,1,.3,1) forwards;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes ssl-char-in {
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* ============================================================
+   INTRO: refined reveal glow
+   ============================================================ */
+@keyframes ssl-pulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(1);   opacity: .85; }
+  50%      { transform: translate(-50%, -50%) scale(1.05); opacity: 1; }
+}
+.ssl-intro-pulse { animation: ssl-pulse 4s ease-in-out infinite; }
+
+/* ============================================================
+   STAT COUNTERS — subtle underline sweep on reveal
+   ============================================================ */
+.ssl-stat {
+  position: relative;
+}
+.ssl-stat::after {
+  content: "";
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(229,9,20,0.5), transparent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .9s cubic-bezier(.16,1,.3,1);
+}
+.ssl-stat:hover::after { transform: scaleX(1); }
+
+/* ============================================================
+   TIMELINE DOT PULSE
+   ============================================================ */
+@keyframes ssl-dot-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(229,9,20,0.35); }
+  70%  { box-shadow: 0 0 0 14px rgba(229,9,20,0); }
+  100% { box-shadow: 0 0 0 0 rgba(229,9,20,0); }
+}
+.ssl-tl-dot { animation: ssl-dot-pulse 2.4s ease-out infinite; }
+
+/* ============================================================
+   REDUCED MOTION
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  .ssl-aurora,
+  .ssl-marquee-track,
+  .ssl-intro-pulse,
+  .ssl-scrolldot,
+  .ssl-tl-dot { animation: none !important; }
+  .ssl-char { transform: none; opacity: 1; animation: none; }
+}
+
+/* ============================================================
+   SMALL SCREENS — tighter paddings, hide cursor
+   ============================================================ */
+@media (max-width: 768px) {
+  .ssl-grid { background-size: 42px 42px; }
+}
